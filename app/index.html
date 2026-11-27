@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1424">
+<title>Azul AI</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
+<style>
+:root{
+  --bg:#0c1424; --panel:#131f36; --edge:#273858; --text:#e8edf6; --muted:#8a97b0; --gold:#f5c04a;
+  --you:#5ab0ff; --ai:#f27ab0; --good:#5fd38a;
+  --c0:#2f74e0; --c1:#f2c230; --c2:#e0453a; --c3:#34353f; --c4:#dff1f0;
+  --t:clamp(24px,min(3.7vw,calc((100vh - 100px)/14.5)),96px);   /* rozmiar kafelka */
+  --g:calc(var(--t)*.1);
+  --ft:calc(var(--t)*.8);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:radial-gradient(1200px 700px at 50% -10%,#1b2c4f 0%,var(--bg) 60%) fixed;color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-user-select:none;user-select:none;
+}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2vw;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.2em;font-size:clamp(18px,2.6vw,30px);color:var(--gold);line-height:1}
+.brand small{display:block;margin-top:.5em;font-weight:500;letter-spacing:.12em;color:var(--muted);font-size:.38em}
+.hright{display:flex;align-items:center;gap:clamp(8px,1.4vw,22px);flex-wrap:wrap}
+.round{color:var(--muted);letter-spacing:.08em;font-size:clamp(13px,1.5vw,20px)}
+.round b{color:var(--text);font-size:1.4em;margin-left:.2em}
+.badge{font-size:11px;letter-spacing:.08em;color:var(--muted);border:1px solid var(--edge);border-radius:99px;padding:.3em .8em}
+.badge.warn{color:#e9b45a;border-color:#6b5426}
+.badge:empty{display:none}
+.pill{color:var(--muted);text-decoration:none;font-weight:800;letter-spacing:.12em;font-size:clamp(11px,1.1vw,14px);
+  border:1px solid var(--edge);border-radius:99px;padding:.45em .9em;background:var(--panel);transition:color .15s,border-color .15s}
+.pill:hover{color:var(--gold);border-color:var(--gold)}
+.lang{display:flex;border:1px solid var(--edge);border-radius:99px;overflow:hidden;background:var(--panel)}
+.lang button{cursor:pointer;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:800;letter-spacing:.12em;
+  font-size:clamp(11px,1.1vw,14px);padding:.45em .9em}
+.lang button:hover{color:var(--text)}
+.lang button.on{background:var(--gold);color:#1b1300}
+
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6vw,26px);padding:6px 2vw 20px;align-items:start;justify-items:center}
+.panel{
+  background:var(--panel);border:1px solid var(--edge);border-top:3px solid var(--accent);border-radius:18px;
+  padding:calc(var(--t)*.35) calc(var(--t)*.45) calc(var(--t)*.45);box-shadow:0 10px 30px rgba(0,0,0,.35);
+  transition:opacity .35s,box-shadow .35s;opacity:.82;
+}
+.panel.you{--accent:var(--you)} .panel.ai{--accent:var(--ai)}
+.panel.active{opacity:1;box-shadow:0 0 0 1px var(--accent),0 0 28px -4px var(--accent),0 10px 30px rgba(0,0,0,.35)}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(var(--t)*.3)}
+.who{display:flex;align-items:center;gap:.6em;font-weight:800;letter-spacing:.18em;font-size:calc(var(--t)*.5)}
+.who i{width:.7em;height:.7em;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.score{color:var(--gold);font-weight:800;font-size:calc(var(--t)*.95);line-height:1;font-variant-numeric:tabular-nums}
+.score small{color:var(--muted);font-size:.35em;letter-spacing:.1em;font-weight:600;margin-left:.3em}
+.bbody{display:flex;gap:calc(var(--t)*.55)}
+.lines{display:flex;flex-direction:column;gap:var(--g);align-items:flex-end}
+.line{display:flex;gap:var(--g);padding:0;border-radius:calc(var(--t)*.2);position:relative}
+.wall{display:grid;grid-template-columns:repeat(5,var(--t));gap:var(--g)}
+.slot{width:var(--t);height:var(--t);border-radius:18%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);position:relative}
+.floor{display:flex;gap:var(--g);margin-top:calc(var(--t)*.4);padding:calc(var(--t)*.1);border-radius:calc(var(--t)*.2);position:relative;width:max-content}
+.fslot{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fslot em{font-style:normal;font-size:calc(var(--t)*.3);color:var(--muted);height:calc(var(--t)*.4)}
+.tile{
+  width:var(--t);height:var(--t);border-radius:18%;display:grid;place-items:center;position:relative;flex:none;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.28),0 1px 2px rgba(0,0,0,.4);
+  font-size:calc(var(--t)*.46);line-height:1;
+}
+.tile::after{content:"";}
+.tile.c0{background:linear-gradient(145deg,#4c8cf0,var(--c0))} .tile.c0::after{content:"◆";color:rgba(255,255,255,.55)}
+.tile.c1{background:linear-gradient(145deg,#ffd75a,var(--c1))} .tile.c1::after{content:"●";color:rgba(120,80,0,.5)}
+.tile.c2{background:linear-gradient(145deg,#f06a5e,var(--c2))} .tile.c2::after{content:"▲";color:rgba(255,255,255,.55)}
+.tile.c3{background:linear-gradient(145deg,#4a4b57,var(--c3));border:1px solid #666878} .tile.c3::after{content:"■";color:rgba(255,255,255,.45)}
+.tile.c4{background:linear-gradient(145deg,#ffffff,var(--c4))} .tile.c4::after{content:"✦";color:rgba(30,100,120,.55)}
+.tile.ghost{opacity:.2;box-shadow:none}
+.tile.marker{background:linear-gradient(145deg,#ffe9a8,#e6b640);color:#5a3d00;font-weight:900;font-size:calc(var(--t)*.55)}
+.tile.marker::after{content:""}
+.pv{position:absolute;inset:0;opacity:0;pointer-events:none;border-radius:18%}
+.line.target,.floor.target{cursor:pointer;outline:2px dashed rgba(245,192,74,.55);outline-offset:2px;animation:breathe 1.8s ease-in-out infinite}
+.line.target:hover,.floor.target:hover{outline-color:var(--gold);animation:none;background:rgba(245,192,74,.08)}
+.line.target:hover .pv{opacity:.6}
+@keyframes breathe{0%,100%{outline-color:rgba(245,192,74,.25)}50%{outline-color:rgba(245,192,74,.85)}}
+.line.flash,.floor.flash{animation:flash 1.1s ease-out}
+@keyframes flash{0%{background:rgba(242,122,176,.55)}100%{background:transparent}}
+.tile.pop{animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+.center{grid-column:1/-1;order:-1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:calc(var(--t)*.9);row-gap:calc(var(--t)*.2);min-width:0;width:100%}
+.facts{display:flex;justify-content:center;gap:calc(var(--t)*.35)}
+.fact{
+  width:calc(var(--ft)*2 + var(--g)*3 + var(--ft)*.4);height:calc(var(--ft)*2 + var(--g)*3 + var(--ft)*.4);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#2a3d63,#1a2745);border:2px solid #3a4d78;display:grid;
+  grid-template-columns:repeat(2,var(--ft));grid-auto-rows:var(--ft);gap:var(--g);align-content:center;justify-content:center;
+}
+.fact .tile,.cpool .tile{width:var(--ft);height:var(--ft);font-size:calc(var(--ft)*.46)}
+.cwrap{display:flex;flex-direction:column;align-items:center;gap:calc(var(--t)*.15)}
+.cap{font-size:11px;letter-spacing:.3em;color:var(--muted);text-transform:uppercase}
+.cpool{
+  display:flex;flex-wrap:wrap;gap:var(--g);justify-content:center;align-content:flex-start;min-height:calc(var(--ft)*2 + var(--g) + var(--t)*.5 + 2px);
+  width:calc(var(--ft)*10.5);max-width:100%;padding:calc(var(--t)*.25);border-radius:calc(var(--t)*.4);
+  background:rgba(255,255,255,.04);border:1px dashed #34466f;
+}
+.src{cursor:pointer;transition:transform .12s,filter .12s}
+.src:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.tile.sel{outline:3px solid var(--gold);outline-offset:1px;transform:translateY(-3px);z-index:2}
+.tile.pick{animation:blinkpick .5s ease-in-out infinite alternate;outline:3px solid var(--ai);outline-offset:1px}
+@keyframes blinkpick{from{transform:scale(1)}to{transform:scale(1.12)}}
+.stock{display:flex;gap:calc(var(--t)*.6);font-size:calc(var(--t)*.33);color:var(--muted);letter-spacing:.05em}
+.stock b{color:var(--text)}
+.status{text-align:center;min-height:calc(var(--t)*1.2);flex:1 0 100%}
+.st-title{font-weight:800;font-size:calc(var(--t)*.62);letter-spacing:.05em}
+.st-title.you{color:var(--you)} .st-title.ai{color:var(--ai)}
+.st-sub{color:var(--muted);font-size:calc(var(--t)*.34);margin-top:.3em;line-height:1.45}
+.dots span{animation:blink 1.2s infinite both}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.15}40%{opacity:1}}
+
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(5,10,20,.7);padding:12px}
+.ov[hidden]{display:none}
+.card{
+  width:min(94vw,500px);background:linear-gradient(180deg,#16233d,#0e1729);border:1px solid var(--gold);border-radius:22px;
+  padding:clamp(16px,3vh,34px) clamp(14px,2vw,30px);text-align:center;
+  box-shadow:0 0 60px -10px rgba(245,192,74,.45),0 24px 60px rgba(0,0,0,.6);animation:rise .4s cubic-bezier(.2,.9,.3,1.2);
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
+.card h2{margin:0 0 .2em;color:var(--muted);letter-spacing:.3em;font-size:12px;font-weight:600}
+.verdict{margin:.3em 0 .6em;font-weight:900;letter-spacing:.05em;font-size:clamp(26px,5vw,42px)}
+.verdict.win{color:var(--good)} .verdict.lose{color:var(--ai)} .verdict.draw{color:var(--gold)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:.8em 0 1.2em}
+.col{background:rgba(255,255,255,.04);border:1px solid var(--edge);border-radius:14px;padding:10px 8px}
+.col.best{border-color:var(--gold);box-shadow:0 0 22px -6px var(--gold)}
+.col .nm{font-weight:800;letter-spacing:.2em;font-size:12px}
+.col.you .nm{color:var(--you)} .col.ai .nm{color:var(--ai)}
+.col .big{font-size:clamp(30px,5vw,46px);font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.col .row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 6px}
+.col .row b{color:var(--text)} .col .row .neg{color:#ff8b8b} .col .row .pos{color:var(--good)}
+button.cta{
+  cursor:pointer;border:0;border-radius:99px;padding:13px 28px;font-weight:900;letter-spacing:.14em;font-size:15px;
+  color:#1b1300;background:linear-gradient(180deg,#ffd45a,#f5a90f);box-shadow:0 8px 24px -6px rgba(245,192,74,.7);
+  transition:transform .12s,filter .12s;
+}
+button.cta:hover{transform:translateY(-2px);filter:brightness(1.07)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#3b1220;border:1px solid var(--ai);color:#ffd7e6;
+  padding:.7em 1.2em;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center;z-index:40}
+#toast.show{opacity:1}
+button,.src,.line,.floor{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* ---------- telefon / wąskie okna: jedna kolumna ---------- */
+@media (max-width:900px){
+  :root{--t:min(7.4vw,40px)}
+  main{grid-template-columns:1fr;padding:4px 10px 24px;gap:12px}
+  .center{flex-direction:column;flex-wrap:nowrap;gap:calc(var(--t)*.35)}
+  .status{flex:none}
+  .panel{opacity:.9}
+  .panel.active{opacity:1}
+  .facts{max-width:100%;flex-wrap:nowrap;gap:calc(var(--t)*.25)}
+  .fact{--ft:calc(var(--t)*.72);width:calc(var(--t)*1.95);height:calc(var(--t)*1.95);border-width:1px}
+  .fact .tile{width:var(--ft);height:var(--ft);font-size:calc(var(--ft)*.46)}
+  .cpool .tile{width:calc(var(--t)*.85);height:calc(var(--t)*.85);font-size:calc(var(--t)*.4)}
+  .cpool{width:94vw;min-height:calc(var(--t)*1.7 + var(--g) + var(--t)*.5 + 2px)}
+  .status{max-width:94vw}
+  .st-title{font-size:19px} .st-sub{font-size:13px}
+  .stock{font-size:12px}
+  .who{font-size:14px} .score{font-size:32px}
+  .fslot em{font-size:10px}
+  .brand{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">AZUL<small data-i18n="subtitle"></small></div>
+  <div class="hright">
+    <span class="badge" id="aiBadge"></span>
+    <div class="round"><span data-i18n="round"></span><b id="roundNum">1</b></div>
+    <a class="pill" id="rulesLink" target="_blank" rel="noopener noreferrer" data-i18n="rules"></a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="pl">PL</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="panel you" id="panelYou"></section>
+  <section class="center">
+    <div class="facts" id="facts"></div>
+    <div class="cwrap"><div class="cap" data-i18n="center"></div><div class="cpool" id="cpool"></div></div>
+    <div class="stock" id="stock"></div>
+    <div class="status" id="status"></div>
+  </section>
+  <section class="panel ai" id="panelAi"></section>
+</main>
+
+<div class="ov" id="ovRound" hidden>
+  <div class="card">
+    <h2 id="roundTitle"></h2>
+    <div class="cols" id="roundCols"></div>
+    <div class="st-sub" id="roundNext" style="margin-bottom:1em"></div>
+    <button class="cta" id="roundBtn" data-i18n="next"></button>
+  </div>
+</div>
+<div class="ov" id="ovEnd" hidden>
+  <div class="card">
+    <h2 data-i18n="gameOver"></h2>
+    <div class="verdict" id="verdict"></div>
+    <div class="cols" id="endCols"></div>
+    <button class="cta" id="againBtn" data-i18n="playAgain"></button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script type="module">
+import {newState, refill, legalMask, placeAction, finishRound, roundBreakdown, bonuses, heuristicAction, floorPenalty,
+        wallColor, pbase, outcome, O_FACT, O_CEN, O_MARK, O_BAG, O_LID, O_CUR, O_ROUND, O_PHASE, B_WALL, B_LCOL,
+        B_LCNT, B_FSLOT, B_FCOL, B_FMARK, B_SCORE, FLOOR_PEN} from './engine.js';
+
+const $ = id => document.getElementById(id);
+const YOU = 0, AI = 1;
+const TOUCH = matchMedia('(hover: none)').matches;
+const MIN_THINK_MS = 700;
+
+/* ---------- język ---------- */
+const I18N = {
+  en: {
+    subtitle: 'BOARD GAME', round: 'ROUND', rules: 'RULES', you: 'YOU', ai: 'AI', pts: 'pts', center: 'Center',
+    bag: 'Bag', lid: 'Lid', floor: 'Floor',
+    yourMove: 'Your move',
+    hintPick: 'Click tiles in a factory or the center, then choose a row on your board.',
+    hintPickTouch: 'Tap tiles in a factory or the center, then tap a row on your board.',
+    hintRow: n => `Taking ${n}. Now choose a row (or the floor).`,
+    aiThinks: 'AI is thinking', aiSub: 'The AI is choosing tiles and a row. Please wait for its move.', aiLoading: 'Loading the model…',
+    colors: ['blue', 'yellow', 'red', 'black', 'white'],
+    roundDone: n => `ROUND ${n} COMPLETE`, placed: 'Placed on wall', penalty: 'Floor penalty', total: 'Score',
+    startsNext: who => `${who} starts the next round.`, next: 'NEXT ROUND', gameOver: 'GAME OVER', playAgain: 'PLAY AGAIN',
+    win: 'YOU WIN!', lose: 'AI WINS', draw: 'DRAW', rowsB: 'Rows', colsB: 'Columns', colorsB: 'Colors', bonus: 'Bonus',
+    modelHeur: 'AI: simple heuristic (no model)',
+    err: 'The AI failed, playing a simple move: ',
+  },
+  pl: {
+    subtitle: 'GRA PLANSZOWA', round: 'RUNDA', rules: 'ZASADY', you: 'TY', ai: 'AI', pts: 'pkt', center: 'Środek',
+    bag: 'Worek', lid: 'Pokrywka', floor: 'Linia kary',
+    yourMove: 'Twój ruch',
+    hintPick: 'Kliknij kafelki w fabryce lub w środku, potem wybierz rząd na swojej planszy.',
+    hintPickTouch: 'Dotknij kafelków w fabryce lub w środku, potem dotknij rzędu na swojej planszy.',
+    hintRow: n => `Bierzesz ${n}. Teraz wybierz rząd (albo linię kary).`,
+    aiThinks: 'AI myśli', aiSub: 'AI wybiera kafelki i rząd. Poczekaj na jego ruch.', aiLoading: 'Ładowanie modelu…',
+    colors: ['niebieski', 'żółty', 'czerwony', 'czarny', 'biały'],
+    roundDone: n => `KONIEC RUNDY ${n}`, placed: 'Położone na ścianie', penalty: 'Kara z linii', total: 'Wynik',
+    startsNext: who => `Następną rundę zaczyna: ${who}.`, next: 'NASTĘPNA RUNDA', gameOver: 'KONIEC GRY', playAgain: 'ZAGRAJ PONOWNIE',
+    win: 'WYGRYWASZ!', lose: 'WYGRYWA AI', draw: 'REMIS', rowsB: 'Rzędy', colsB: 'Kolumny', colorsB: 'Kolory', bonus: 'Bonus',
+    modelHeur: 'AI: prosta heurystyka (brak modelu)',
+    err: 'AI zawiodło, wykonuję prosty ruch: ',
+  },
+};
+const RULES_URL = {
+  en: 'https://en.wikipedia.org/wiki/Azul_(board_game)',
+  pl: 'https://pl.wikipedia.org/wiki/Azul_(gra)',
+};
+let LANG = 'en';
+try { const s = localStorage.getItem('azul-lang'); if (s in I18N) LANG = s; } catch (_) {}
+const T = () => I18N[LANG];
+const who = p => (p === YOU ? T().you : T().ai);
+
+/* ---------- stan gry ---------- */
+let S = null, selected = null, aiPick = null, busy = false, aiMode = null, flashAi = null, flashYou = null;
+let roundInfo = null, gameNo = 0;
+
+function newGame() {
+  gameNo++;
+  S = newState(Math.random() < 0.5 ? YOU : AI);
+  refill(S);
+  selected = aiPick = flashAi = flashYou = null;
+  busy = false;
+  $('ovEnd').hidden = true; $('ovRound').hidden = true;
+  render();
+  if (S[O_CUR] === AI) aiTurn();
+}
+
+const sc = p => S[pbase(p) + B_SCORE];
+
+/* ---------- rysowanie ---------- */
+const tile = (c, cls = '', attrs = '') => `<div class="tile c${c} ${cls}" ${attrs}></div>`;
+
+function srcTiles(src, c) { return src < 5 ? S[O_FACT + src * 5 + c] : S[O_CEN + c]; }
+
+function legalDests(src, c) {
+  const mask = new Uint8Array(180);
+  legalMask(S, mask);
+  const out = [];
+  for (let d = 0; d < 6; d++) if (mask[(src * 5 + c) * 6 + d]) out.push(d);
+  return out;
+}
+
+function boardHTML(p) {
+  const base = pbase(p);
+  const interactive = p === YOU && S[O_PHASE] === 0 && S[O_CUR] === YOU && !busy;
+  const targets = interactive && selected ? legalDests(selected.src, selected.color) : [];
+  const n = selected ? srcTiles(selected.src, selected.color) : 0;
+  let lines = '';
+  for (let r = 0; r < 5; r++) {
+    const cnt = S[base + B_LCNT + r], col = S[base + B_LCOL + r];
+    const isT = targets.includes(r);
+    const free = r + 1 - cnt, k = Math.min(n, free);
+    let slots = '';
+    for (let i = 0; i < r + 1; i++) {                    // wypełnianie od prawej
+      const filled = i >= r + 1 - cnt;
+      const pvIdx = i >= r + 1 - cnt - k && i < r + 1 - cnt;
+      slots += filled ? tile(col) : `<div class="slot">${isT && pvIdx ? `<div class="pv tile c${selected.color}"></div>` : ''}</div>`;
+    }
+    lines += `<div class="line${isT ? ' target' : ''}${flashFor(p) === r ? ' flash' : ''}" data-row="${r}">${slots}</div>`;
+  }
+  let wall = '';
+  for (let r = 0; r < 5; r++) for (let col = 0; col < 5; col++) {
+    const c = wallColor(r, col);
+    wall += (S[base + B_WALL + r] >> col) & 1 ? tile(c) : tile(c, 'ghost');
+  }
+  // linia kary: znacznik, potem kafelki
+  const items = [];
+  if (S[base + B_FMARK]) items.push('<div class="tile marker">1</div>');
+  for (let c = 0; c < 5; c++) for (let i = 0; i < S[base + B_FCOL + c]; i++) items.push(tile(c));
+  let fl = '';
+  for (let i = 0; i < 7; i++) fl += `<div class="fslot"><em>−${FLOOR_PEN[i]}</em>${items[i] || '<div class="slot"></div>'}</div>`;
+  const floorT = targets.includes(5);
+  return `
+    <div class="bhead"><div class="who"><i></i>${who(p)}</div><div class="score">${sc(p)}<small>${T().pts}</small></div></div>
+    <div class="bbody"><div class="lines">${lines}</div><div class="wall">${wall}</div></div>
+    <div class="floor${floorT ? ' target' : ''}${flashFor(p) === 5 ? ' flash' : ''}" data-row="5">${fl}</div>`;
+}
+
+function flashFor(p) { return p === AI ? flashAi : flashYou; }
+
+function sourceTiles(src) {
+  let h = '';
+  for (let c = 0; c < 5; c++) {
+    const n = srcTiles(src, c);
+    for (let i = 0; i < n; i++) {
+      const isSel = selected && selected.src === src && selected.color === c;
+      const isPick = aiPick && aiPick.src === src && aiPick.color === c;
+      h += tile(c, `src${isSel ? ' sel' : ''}${isPick ? ' pick' : ''}`, `data-src="${src}" data-color="${c}"`);
+    }
+  }
+  return h;
+}
+
+function render() {
+  const ph = S[O_PHASE];
+  $('roundNum').textContent = Math.min(S[O_ROUND], 99);
+  $('panelYou').innerHTML = boardHTML(YOU);
+  $('panelAi').innerHTML = boardHTML(AI);
+  $('panelYou').classList.toggle('active', ph === 0 && S[O_CUR] === YOU);
+  $('panelAi').classList.toggle('active', ph === 0 && S[O_CUR] === AI);
+  let f = '';
+  for (let i = 0; i < 5; i++) f += `<div class="fact">${sourceTiles(i)}</div>`;
+  $('facts').innerHTML = f;
+  $('cpool').innerHTML = (S[O_MARK] ? '<div class="tile marker">1</div>' : '') + sourceTiles(5);
+  let bag = 0, lid = 0;
+  for (let c = 0; c < 5; c++) { bag += S[O_BAG + c]; lid += S[O_LID + c]; }
+  $('stock').innerHTML = `<span>${T().bag}: <b>${bag}</b></span><span>${T().lid}: <b>${lid}</b></span>`;
+  renderStatus();
+}
+
+function renderStatus() {
+  const st = $('status');
+  if (S[O_PHASE] !== 0) { st.innerHTML = ''; return; }
+  if (S[O_CUR] === YOU) {
+    const hint = selected ? T().hintRow(`${srcTiles(selected.src, selected.color)}× ${T().colors[selected.color]}`)
+                          : T()[TOUCH ? 'hintPickTouch' : 'hintPick'];
+    st.innerHTML = `<div class="st-title you">${T().yourMove}</div><div class="st-sub">${hint}</div>`;
+  } else {
+    const sub = aiMode === null ? T().aiLoading : T().aiSub;
+    st.innerHTML = `<div class="st-title ai">${T().aiThinks}<span class="dots"><span>.</span><span>.</span><span>.</span></span></div><div class="st-sub">${sub}</div>`;
+  }
+}
+
+/* ---------- ruchy ---------- */
+function applyMove(a) {
+  const p = S[O_CUR];
+  const src = Math.floor(a / 30), color = Math.floor((a % 30) / 6), dest = a % 6;
+  const before = [sc(0), sc(1)];
+  const over = placeAction(S, a);
+  if (p === AI) flashAi = dest; else flashYou = dest;
+  if (over) {
+    const bd = roundBreakdown(S);
+    const round = S[O_ROUND];
+    finishRound(S, p);
+    roundInfo = {round, bd, before, after: [sc(0), sc(1)], next: S[O_CUR], ended: S[O_PHASE] === 2};
+  } else {
+    S[O_CUR] = 1 - p;
+  }
+}
+
+async function humanMove(a) {
+  if (busy) return;
+  busy = true;
+  selected = null;
+  applyMove(a);
+  render();
+  await afterMove();
+}
+
+async function afterMove() {
+  const ph = S[O_PHASE];
+  if (ph === 1) {
+    render();
+    await showRoundSummary();
+    refill(S);
+    flashAi = flashYou = null;
+    render();
+  } else if (ph === 2) {
+    render();
+    await showRoundSummary();
+    showEnd();
+    return;
+  }
+  busy = false;
+  if (S[O_CUR] === AI) aiTurn();
+}
+
+function showRoundSummary() {
+  const ri = roundInfo;
+  const T_ = T();
+  $('roundTitle').textContent = T_.roundDone(ri.round);
+  const col = p => {
+    const b = ri.bd[p];
+    return `<div class="col ${p === YOU ? 'you' : 'ai'}${ri.after[p] >= ri.after[1 - p] ? ' best' : ''}">
+      <div class="nm">${who(p)}</div><div class="big">${ri.after[p]}</div>
+      <div class="row"><span>${T_.placed}</span><b class="pos">+${b.gain}</b></div>
+      <div class="row"><span>${T_.penalty}</span><b class="neg">${b.penalty ? '−' + b.penalty : '0'}</b></div>
+    </div>`;
+  };
+  $('roundCols').innerHTML = col(YOU) + col(AI);
+  $('roundNext').textContent = ri.ended ? '' : T_.startsNext(who(ri.next));
+  $('roundBtn').textContent = ri.ended ? '→' : T_.next;
+  $('ovRound').hidden = false;
+  return new Promise(res => { $('roundBtn').onclick = () => { $('ovRound').hidden = true; res(); }; });
+}
+
+function showEnd() {
+  const T_ = T();
+  const res = outcome(S, YOU);
+  const v = $('verdict');
+  v.className = 'verdict ' + (res > 0 ? 'win' : res < 0 ? 'lose' : 'draw');
+  v.textContent = res > 0 ? T_.win : res < 0 ? T_.lose : T_.draw;
+  const col = p => {
+    const b = bonuses(S, p);
+    return `<div class="col ${p === YOU ? 'you' : 'ai'}${sc(p) >= sc(1 - p) ? ' best' : ''}">
+      <div class="nm">${who(p)}</div><div class="big">${sc(p)}</div>
+      <div class="row"><span>${T_.rowsB} ×2</span><b>${b.rows} (+${2 * b.rows})</b></div>
+      <div class="row"><span>${T_.colsB} ×7</span><b>${b.cols} (+${7 * b.cols})</b></div>
+      <div class="row"><span>${T_.colorsB} ×10</span><b>${b.colors} (+${10 * b.colors})</b></div>
+    </div>`;
+  };
+  $('endCols').innerHTML = col(YOU) + col(AI);
+  $('ovEnd').hidden = false;
+}
+
+/* ---------- AI (worker) ---------- */
+const worker = new Worker(new URL('./ai-worker.js', import.meta.url), {type: 'module'});
+let reqId = 0;
+const pending = new Map();
+const SIMS = +new URLSearchParams(location.search).get('sims') || 0;
+function setBadge() {
+  const b = $('aiBadge');
+  const fallback = aiMode !== null && aiMode !== 'net';
+  b.textContent = fallback ? T().modelHeur : '';
+  b.classList.toggle('warn', fallback);
+}
+worker.onmessage = ev => {
+  const m = ev.data;
+  if (m.type === 'ready') {
+    aiMode = m.mode;
+    setBadge();
+    $('aiBadge').classList.toggle('warn', m.mode !== 'net');
+    if (S) renderStatus();
+  } else if (m.type === 'move') { pending.get(m.id)?.resolve(m.action); pending.delete(m.id); }
+  else if (m.type === 'error') { pending.get(m.id)?.reject(new Error(m.message)); pending.delete(m.id); }
+};
+worker.onerror = ev => { pending.forEach(p => p.reject(new Error(ev.message || 'worker'))); pending.clear(); };
+
+function askAI(state) {
+  return new Promise((resolve, reject) => {
+    const id = ++reqId;
+    pending.set(id, {resolve, reject});
+    worker.postMessage({type: 'choose', id, state: Array.from(state), sims: SIMS || undefined});
+  });
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function aiTurn() {
+  busy = true;
+  render();
+  const myGame = gameNo;
+  const t0 = performance.now();
+  let a;
+  try { a = await askAI(S); }
+  catch (e) { toast(T().err + e.message); a = heuristicAction(S); }
+  if (myGame !== gameNo) return;
+  const wait = MIN_THINK_MS - (performance.now() - t0);
+  if (wait > 0) await sleep(wait);
+  aiPick = {src: Math.floor(a / 30), color: Math.floor((a % 30) / 6)};
+  render();
+  await sleep(700);
+  if (myGame !== gameNo) return;
+  aiPick = null;
+  applyMove(a);
+  render();
+  await afterMove();
+}
+
+/* ---------- interakcja ---------- */
+$('facts').addEventListener('click', onSource);
+$('cpool').addEventListener('click', onSource);
+function onSource(e) {
+  const t = e.target.closest('.src');
+  if (!t || busy || S[O_PHASE] !== 0 || S[O_CUR] !== YOU) return;
+  const src = +t.dataset.src, color = +t.dataset.color;
+  selected = selected && selected.src === src && selected.color === color ? null : {src, color};
+  render();
+}
+$('panelYou').addEventListener('click', e => {
+  const t = e.target.closest('.line.target, .floor.target');
+  if (!t || !selected) return;
+  humanMove((selected.src * 5 + selected.color) * 6 + +t.dataset.row);
+});
+document.addEventListener('click', e => {      // klik poza kafelkami i rzędami anuluje wybór
+  if (selected && !busy && !e.target.closest('.src, .line, .floor, .ov')) { selected = null; render(); }
+});
+$('againBtn').addEventListener('click', newGame);
+
+let toastTimer = null;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200); }
+
+/* ---------- język ---------- */
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T()[el.dataset.i18n]; });
+  document.querySelectorAll('.lang button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('rulesLink').href = RULES_URL[LANG];
+  setBadge();
+  if (S) render();
+}
+document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => {
+  LANG = b.dataset.lang;
+  try { localStorage.setItem('azul-lang', LANG); } catch (_) {}
+  applyLang();
+}));
+
+applyLang();
+newGame();
+</script>
+</body>
+</html>
